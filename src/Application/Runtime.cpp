@@ -29,9 +29,32 @@ Runtime::Run()
     MessageLoop();
 }
 
+BOOLEAN WINAPI
+IsOOBEInProgress()
+{
+    DWORD oobeInProgress = 0;
+
+    HKEY key;
+    DWORD type = REG_DWORD, size = 8;
+
+    if (SUCCEEDED(RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"SYSTEM\\Setup", NULL, KEY_READ, &key)))
+    {
+        RegQueryValueEx(key, L"OOBEInProgress", NULL, &type, (LPBYTE)&oobeInProgress, &size);
+        RegCloseKey(key);
+    }
+
+    return oobeInProgress == 1;
+}
+
 bool
 Runtime::Initialize()
 {
+    if (IsOOBEInProgress())
+    {
+        printf("OOBE is in progress, aborting starting windowing management runtime.\n");
+        return FALSE;
+    }
+
     if (m_initialized)
     {
         return true;
